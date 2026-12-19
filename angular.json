@@ -24,6 +24,7 @@
                             "src/assets",
                             "src/demo-prepare.html",
                             "src/_redirects",
+                            "src/.htaccess",
                             {
                                 "glob": "**/*",
                                 "input": "node_modules/@kolkov/angular-editor/assets/icons",
