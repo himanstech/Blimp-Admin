@@ -837,4 +837,22 @@ export class DashboardService {
     });
   }
 
+  disbursementRequests(token: any, body: any) {
+    return this.http.post(environment.APIURL + "/disbursement-requests", body, {
+      headers: {
+        "api-key": this.apiKey,
+        'token': token
+      },
+    });
+  }
+
+  updateDisbursementStatus(token: any, body: any) {
+    return this.http.post(environment.APIURL + "/update-disbursement-status", body, {
+      headers: {
+        "api-key": this.apiKey,
+        'token': token
+      },
+    });
+  }
+
 }

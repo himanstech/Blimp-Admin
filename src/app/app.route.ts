@@ -46,6 +46,8 @@ export const routes: Routes = [
 
             { path: 'transaction', loadChildren: () => import('./transaction/transaction.module').then((d) => d.TransactionModule), canActivate: [guardGuard], data: { permission: 'transaction' } },
 
+            { path: 'disbursement-requests', loadChildren: () => import('./disbursements/disbursements.module').then((d) => d.DisbursementsModule), canActivate: [guardGuard], data: { permission: '' } },
+
             { path: 'country', loadChildren: () => import('./country/country.module').then((d) => d.CountryModule), canActivate: [guardGuard], data: { permission: 'country' } },
 
             { path: 'cms', loadChildren: () => import('./cms/cms.module').then((d) => d.CmsModule), canActivate: [guardGuard], data: { permission: 'cms' } },

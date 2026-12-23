@@ -1,0 +1,308 @@
+<div>
+  <div class="mb-5 flex flex-wrap items-center justify-between gap-3">
+    <div>
+      <h2 class="text-xl font-bold text-gray-800 dark:text-white">
+        Disbursement Requests
+      </h2>
+      <p class="mt-1 text-sm text-amber-700 dark:text-amber-400">
+        SLA Disclaimer: Withdrawal requests must be reviewed and processed within 24 hours.
+      </p>
+    </div>
+    <button
+      type="button"
+      class="btn btn-primary"
+      (click)="fetchRequests()"
+      [disabled]="loading"
+    >
+      {{ loading ? 'Refreshing...' : 'Refresh' }}
+    </button>
+  </div>
+
+  <!-- Summary Cards -->
+  <div class="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-3">
+    <div class="panel border-l-4 border-amber-500">
+      <div class="text-xs font-semibold uppercase text-gray-500">
+        Pending Requests ({{ summary.pending_count || 0 }})
+      </div>
+      <div class="mt-2 text-2xl font-bold text-amber-600">
+        ₹{{ formatInr(summary.total_pending_amount) }}
+      </div>
+    </div>
+
+    <div class="panel border-l-4 border-emerald-500">
+      <div class="text-xs font-semibold uppercase text-gray-500">
+        Processed Requests ({{ summary.processed_count || 0 }})
+      </div>
+      <div class="mt-2 text-2xl font-bold text-emerald-600">
+        ₹{{ formatInr(summary.total_processed_amount) }}
+      </div>
+    </div>
+
+    <div class="panel border-l-4 border-rose-500">
+      <div class="text-xs font-semibold uppercase text-gray-500">
+        Rejected / Refunded
+      </div>
+      <div class="mt-2 text-2xl font-bold text-rose-600">
+        {{ summary.rejected_count || 0 }}
+      </div>
+    </div>
+  </div>
+
+  <!-- Filters -->
+  <div class="panel mb-5">
+    <div class="flex flex-wrap items-end gap-4">
+      <div class="min-w-[240px] flex-1">
+        <label class="mb-1 block text-xs font-semibold uppercase text-gray-500">
+          Search
+        </label>
+        <input
+          type="text"
+          class="form-input w-full"
+          placeholder="Search by campaign, campaigner name/email, user ID, account no, IFSC..."
+          [(ngModel)]="search"
+          (keyup.enter)="applyFilter()"
+        />
+      </div>
+
+      <div class="w-48">
+        <label class="mb-1 block text-xs font-semibold uppercase text-gray-500">
+          Status
+        </label>
+        <select
+          class="form-select w-full"
+          [(ngModel)]="statusFilter"
+          (change)="applyFilter()"
+        >
+          <option value="all">All Statuses</option>
+          <option value="pending">Pending</option>
+          <option value="processed">Processed</option>
+          <option value="rejected">Rejected</option>
+        </select>
+      </div>
+
+      <button type="button" class="btn btn-primary" (click)="applyFilter()">
+        Apply Filter
+      </button>
+    </div>
+  </div>
+
+  <!-- Table -->
+  <div class="panel">
+    <div *ngIf="loading" class="py-10 text-center text-sm text-gray-500">
+      Loading disbursement requests...
+    </div>
+
+    <div
+      *ngIf="!loading && requests.length === 0"
+      class="py-10 text-center text-sm text-gray-500"
+    >
+      No disbursement requests found.
+    </div>
+
+    <div *ngIf="!loading && requests.length > 0" class="overflow-x-auto">
+      <table class="min-w-full divide-y divide-gray-200 text-left text-xs dark:divide-gray-700">
+        <thead class="bg-gray-50 text-xs font-semibold uppercase text-gray-600 dark:bg-gray-800 dark:text-gray-300">
+          <tr>
+            <th class="px-3 py-3">Request</th>
+            <th class="px-3 py-3">Campaign &amp; Campaigner</th>
+            <th class="px-3 py-3">Bank Details</th>
+            <th class="px-3 py-3">Calculation Breakdown (INR)</th>
+            <th class="px-3 py-3">Status</th>
+            <th class="px-3 py-3 text-right">Actions</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-gray-200 dark:divide-gray-700">
+          <tr
+            *ngFor="let item of requests"
+            class="align-top hover:bg-gray-50/70 dark:hover:bg-gray-800/40"
+          >
+            <!-- Request Info -->
+            <td class="whitespace-nowrap px-3 py-3">
+              <div class="font-bold text-gray-900 dark:text-white">
+                #{{ item.id }}
+              </div>
+              <div class="mt-1 text-gray-500">
+                {{ item.createdAt | date: 'dd MMM yyyy, hh:mm a' }}
+              </div>
+              <div class="mt-1 font-mono text-[11px] text-gray-400">
+                Ref: {{ item.idempotency_key }}
+              </div>
+              <div class="mt-1">
+                <span
+                  *ngIf="item.email_sent"
+                  class="inline-block rounded bg-emerald-100 px-1.5 py-0.5 text-[10px] font-medium text-emerald-700"
+                >
+                  Mail sent ({{ item.email_recipient }})
+                </span>
+                <span
+                  *ngIf="!item.email_sent"
+                  class="inline-block rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-medium text-amber-800"
+                >
+                  Mail not sent
+                </span>
+              </div>
+            </td>
+
+            <!-- Campaign & Campaigner -->
+            <td class="min-w-[220px] px-3 py-3">
+              <div class="font-semibold text-gray-900 dark:text-white">
+                {{ item.campaign_name }}
+              </div>
+              <div class="text-gray-500">Campaign ID: {{ item.campaign_id }}</div>
+              <div class="mt-2 border-t border-gray-100 pt-2 dark:border-gray-700">
+                <div>
+                  <span class="font-semibold text-gray-700 dark:text-gray-200">
+                    User ID:
+                  </span>
+                  <span class="font-mono font-bold text-indigo-600 dark:text-indigo-400">
+                    {{ item.campaigner_user_id }}
+                  </span>
+                </div>
+                <div class="font-medium text-gray-800 dark:text-gray-200">
+                  {{ item.campaigner_name }}
+                </div>
+                <div class="text-gray-500">{{ item.campaigner_email }}</div>
+                <div class="text-gray-500">{{ item.campaigner_phone }}</div>
+              </div>
+            </td>
+
+            <!-- Bank Details -->
+            <td class="min-w-[210px] px-3 py-3">
+              <div>
+                <span class="text-gray-500">Holder:</span>
+                <span class="font-semibold text-gray-900 dark:text-white">
+                  {{ item.bank_account_name }}
+                </span>
+              </div>
+              <div class="mt-0.5">
+                <span class="text-gray-500">A/C No:</span>
+                <span class="font-mono font-semibold text-gray-900 dark:text-white">
+                  {{ item.bank_account_number }}
+                </span>
+              </div>
+              <div class="mt-0.5">
+                <span class="text-gray-500">IFSC:</span>
+                <span class="font-mono font-semibold text-gray-900 dark:text-white">
+                  {{ item.ifsc_code }}
+                </span>
+              </div>
+              <div class="mt-0.5 text-gray-500">
+                Bank: {{ item.bank_name }}
+              </div>
+              <div *ngIf="item.bank_address && item.bank_address !== '-'" class="mt-0.5 text-gray-400">
+                {{ item.bank_address }}
+              </div>
+            </td>
+
+            <!-- Calculation Breakdown -->
+            <td class="min-w-[240px] px-3 py-3">
+              <div class="space-y-0.5 rounded border border-gray-200 bg-gray-50 p-2 dark:border-gray-700 dark:bg-gray-900">
+                <div class="flex justify-between gap-4">
+                  <span class="text-gray-500">Gross Raised:</span>
+                  <span>₹{{ formatInr(item.total_raised_amount) }}</span>
+                </div>
+                <div class="flex justify-between gap-4">
+                  <span class="text-gray-500">Processing Fees:</span>
+                  <span class="text-rose-600">-₹{{ formatInr(item.total_processing_fees) }}</span>
+                </div>
+                <div class="flex justify-between gap-4">
+                  <span class="text-gray-500">Platform Tips:</span>
+                  <span class="text-rose-600">-₹{{ formatInr(item.total_tip_amount) }}</span>
+                </div>
+                <div class="flex justify-between gap-4">
+                  <span class="text-gray-500">Prior Disbursed:</span>
+                  <span class="text-rose-600">-₹{{ formatInr(item.total_previously_disbursed) }}</span>
+                </div>
+                <div class="flex justify-between gap-4 border-t border-gray-200 pt-1 font-medium dark:border-gray-700">
+                  <span>Available Before:</span>
+                  <span>₹{{ formatInr(item.available_balance_before) }}</span>
+                </div>
+                <div class="flex justify-between gap-4 font-bold text-indigo-700 dark:text-indigo-400">
+                  <span>Requested Payout:</span>
+                  <span>₹{{ formatInr(item.requested_amount) }}</span>
+                </div>
+                <div class="flex justify-between gap-4 border-t border-gray-200 pt-1 font-medium dark:border-gray-700">
+                  <span>Balance After:</span>
+                  <span>₹{{ formatInr(item.remaining_balance_after) }}</span>
+                </div>
+              </div>
+            </td>
+
+            <!-- Status -->
+            <td class="whitespace-nowrap px-3 py-3">
+              <span
+                class="inline-flex rounded-full px-2.5 py-1 text-xs font-semibold capitalize"
+                [ngClass]="{
+                  'bg-amber-100 text-amber-800': item.status === 'pending',
+                  'bg-emerald-100 text-emerald-800': item.status === 'processed',
+                  'bg-rose-100 text-rose-800': item.status === 'rejected'
+                }"
+              >
+                {{ item.status }}
+              </span>
+              <div *ngIf="item.processed_at" class="mt-1 text-[11px] text-gray-500">
+                {{ item.processed_at | date: 'dd MMM yyyy, hh:mm a' }}
+              </div>
+              <div *ngIf="item.admin_notes" class="mt-1 max-w-[160px] whitespace-normal text-[11px] text-gray-600 dark:text-gray-400">
+                Note: {{ item.admin_notes }}
+              </div>
+            </td>
+
+            <!-- Actions -->
+            <td class="whitespace-nowrap px-3 py-3 text-right">
+              <div *ngIf="item.status === 'pending'" class="flex flex-col gap-2">
+                <button
+                  type="button"
+                  class="btn btn-sm btn-success"
+                  [disabled]="updatingId === item.id"
+                  (click)="updateStatus(item, 'processed')"
+                >
+                  Mark Processed
+                </button>
+                <button
+                  type="button"
+                  class="btn btn-sm btn-danger"
+                  [disabled]="updatingId === item.id"
+                  (click)="updateStatus(item, 'rejected')"
+                >
+                  Reject &amp; Refund
+                </button>
+              </div>
+              <span *ngIf="item.status !== 'pending'" class="text-xs text-gray-400">
+                Completed
+              </span>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Pagination -->
+    <div
+      *ngIf="!loading && totalRecords > per_page"
+      class="mt-4 flex items-center justify-between border-t border-gray-200 pt-4 text-xs dark:border-gray-700"
+    >
+      <div class="text-gray-500">
+        Page {{ page }} of {{ totalPages }} ({{ totalRecords }} total requests)
+      </div>
+      <div class="flex gap-2">
+        <button
+          type="button"
+          class="btn btn-sm btn-outline-primary"
+          [disabled]="page <= 1"
+          (click)="changePage(page - 1)"
+        >
+          Previous
+        </button>
+        <button
+          type="button"
+          class="btn btn-sm btn-outline-primary"
+          [disabled]="page >= totalPages"
+          (click)="changePage(page + 1)"
+        >
+          Next
+        </button>
+      </div>
+    </div>
+  </div>
+</div>

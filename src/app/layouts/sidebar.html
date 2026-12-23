@@ -166,6 +166,18 @@
                         </a>
                     </li> --> 
 
+                    <li class="nav-item" *ngIf="userPermission?.role === 1 || userPermission?.role === 2">
+                        <a routerLink="/admin/disbursement-requests" class="group" routerLinkActive="active"
+                            (click)="toggleMobileMenu()">
+                            <div class="flex items-center">
+                                <img src="./assets/logo/transaction.svg" style="width: 25px; height: 25px;" alt="" />
+                                <span
+                                    class="text-black ltr:pl-3 rtl:pr-3 dark:text-[#506690] dark:group-hover:text-white-dark">{{
+                                    'Disbursements' | translate }}</span>
+                            </div>
+                        </a>
+                    </li>
+
                     <li class="nav-item" *ngIf="userPermission?.role === 1 || (userPermission?.role === 2 && userPermission?.permissions.includes('notification'))">
                         <a routerLink="/admin/notification" class="group" routerLinkActive="active"
                             (click)="toggleMobileMenu()">
